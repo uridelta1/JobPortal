@@ -1,0 +1,45 @@
+<div class="job-card {% if job.is_featured %}featured{% endif %}">
+    {% if job.is_featured %}
+    <div class="featured-badge">⭐ Featured</div>
+    {% endif %}
+
+    <div class="job-card-header">
+        <div class="company-logo-wrap">
+            {% if job.company.logo %}
+                <img src="{{ job.company.logo.url }}" alt="{{ job.company.name }}" class="company-logo">
+            {% else %}
+                <div class="company-logo-placeholder">{{ job.company.name|make_list|first }}</div>
+            {% endif %}
+        </div>
+        <div class="job-card-meta">
+            <span class="location-badge {{ job.location_type }}">{{ job.get_location_badge }}</span>
+            <span class="job-type-badge">{{ job.get_job_type_display }}</span>
+        </div>
+    </div>
+
+    <div class="job-card-body">
+        <h3 class="job-title">
+            <a href="{% url 'job_detail'  pk=job.pk %}">{{ job.title }}</a>
+        </h3>
+        <p class="job-company">{{ job.company.name }}</p>
+        <p class="job-location"><i class="fas fa-map-marker-alt"></i> {{ job.location }}</p>
+
+        {% if job.salary_min or job.salary_max %}
+        <p class="job-salary"><i class="fas fa-money-bill-wave"></i> {{ job.salary_display }}</p>
+        {% endif %}
+
+        <div class="job-skills">
+            {% for skill in job.skills_list|slice:":3" %}
+            <span class="skill-tag">{{ skill }}</span>
+            {% endfor %}
+            {% if job.skills_list|length > 3 %}
+            <span class="skill-tag more">+{{ job.skills_list|length|add:"-3" }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="job-card-footer">
+        <span class="job-date">{{ job.created_at|date:"M d" }}</span>
+        <a href="{% url 'job_detail'  pk=job.pk %}" class="apply-btn-sm">View Job →</a>
+    </div>
+</div>

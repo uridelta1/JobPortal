@@ -1,0 +1,168 @@
+{% extends "base/base.html" %}
+
+{% block title %}Dashboard — JobPortal{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrap">
+    <div class="dashboard-container">
+
+        <!-- Dashboard Header -->
+        <div class="dash-header">
+            <div class="dash-welcome">
+                <div class="dash-avatar">
+                    {% if request.user.profile_picture %}
+                        <img src="{{ request.user.profile_picture.url }}" alt="avatar">
+                    {% else %}
+                        <div class="dash-avatar-placeholder">{% if request.user.first_name %}{{ request.user.first_name|make_list|first|upper }}{% else %}?{% endif %}</div>
+                    {% endif %}
+                </div>
+                <div>
+                    <h1>Hey, {{ request.user.get_full_name }}! 👋</h1>
+                    <p>Here's your job search overview</p>
+                </div>
+            </div>
+            <div class="dash-header-actions">
+                <a href="{% url 'job_list' %}" class="btn-primary"><i class="fas fa-search"></i> Find Jobs</a>
+                <a href="{% url 'profile' %}" class="btn-outline"><i class="fas fa-user-edit"></i> Edit Profile</a>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card stat-blue">
+                <div class="stat-card-icon"><i class="fas fa-paper-plane"></i></div>
+                <div class="stat-card-info">
+                    <div class="stat-card-num">{{ stats.total_applications }}</div>
+                    <div class="stat-card-label">Total Applications</div>
+                </div>
+            </div>
+            <div class="stat-card stat-amber">
+                <div class="stat-card-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-card-info">
+                    <div class="stat-card-num">{{ stats.pending }}</div>
+                    <div class="stat-card-label">Pending Review</div>
+                </div>
+            </div>
+            <div class="stat-card stat-purple">
+                <div class="stat-card-icon"><i class="fas fa-star"></i></div>
+                <div class="stat-card-info">
+                    <div class="stat-card-num">{{ stats.shortlisted }}</div>
+                    <div class="stat-card-label">Shortlisted</div>
+                </div>
+            </div>
+            <div class="stat-card stat-green">
+                <div class="stat-card-icon"><i class="fas fa-bookmark"></i></div>
+                <div class="stat-card-info">
+                    <div class="stat-card-num">{{ stats.saved_jobs }}</div>
+                    <div class="stat-card-label">Saved Jobs</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Completion Banner -->
+        {% if profile_pct < 100 %}
+        <div class="profile-banner">
+            <div class="profile-banner-info">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>
+                    <strong>Complete your profile</strong>
+                    <p>A complete profile gets 3x more views from recruiters</p>
+                </div>
+            </div>
+            <div class="profile-banner-right">
+                <div class="profile-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ profile_pct }}%"></div>
+                    </div>
+                    <span>{{ profile_pct }}% complete</span>
+                </div>
+                <a href="{% url 'profile' %}" class="btn-outline-sm">Update Profile</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="dash-grid">
+            <!-- Applications -->
+            <div class="dash-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-paper-plane"></i> My Applications</h2>
+                </div>
+                {% if applications %}
+                <div class="applications-list">
+                    {% for app in applications %}
+                    <div class="app-item">
+                        <div class="app-company-logo">
+                            {% if app.job.company.logo %}
+                                <img src="{{ app.job.company.logo.url }}" alt="">
+                            {% else %}
+                                <div class="mini-logo">{{ app.job.company.name|make_list|first }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="app-info">
+                            <h4><a href="{% url 'job_detail'  pk=app.job.pk %}">{{ app.job.title }}</a></h4>
+                            <p>{{ app.job.company.name }} · {{ app.job.location }}</p>
+                            <small>Applied {{ app.applied_at|date:"M d, Y" }}</small>
+                        </div>
+                        <div class="app-right">
+                            <span class="status-badge status-{{ app.status_color }}">{{ app.get_status_display }}</span>
+                            {% if app.status == 'pending' or app.status == 'reviewing' %}
+                            <a href="{% url 'withdraw_application'  pk=app.pk %}"
+                               class="withdraw-btn"
+                               onclick="return confirm('Withdraw this application?')">
+                               Withdraw
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if stats.total_applications > 10 %}
+                <div class="panel-footer">
+                    <p>Showing 10 of {{ stats.total_applications }} applications</p>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="empty-panel">
+                    <i class="fas fa-paper-plane"></i>
+                    <p>No applications yet.</p>
+                    <a href="{% url 'job_list' %}" class="btn-primary-sm">Browse Jobs</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Saved Jobs -->
+            <div class="dash-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-bookmark"></i> Saved Jobs</h2>
+                </div>
+                {% if saved_jobs %}
+                <div class="saved-jobs-list">
+                    {% for saved in saved_jobs %}
+                    <div class="saved-item">
+                        <div class="saved-info">
+                            <h4><a href="{% url 'job_detail'  pk=saved.job.pk %}">{{ saved.job.title }}</a></h4>
+                            <p>{{ saved.job.company.name }}</p>
+                            <div class="saved-meta">
+                                <span class="location-badge {{ saved.job.location_type }} sm">{{ saved.job.get_location_badge }}</span>
+                                <span>{{ saved.job.get_job_type_display }}</span>
+                            </div>
+                        </div>
+                        <div class="saved-actions">
+                            <a href="{% url 'job_detail'  pk=saved.job.pk %}" class="btn-primary-sm">View</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-panel">
+                    <i class="fas fa-bookmark"></i>
+                    <p>No saved jobs yet.</p>
+                    <a href="{% url 'job_list' %}" class="btn-primary-sm">Browse Jobs</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

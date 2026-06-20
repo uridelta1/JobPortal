@@ -1,0 +1,288 @@
+{% extends "base/base.html" %}
+
+{% block title %}{{ job.title }} at {{ job.company.name }} — JobPortal{% endblock %}
+
+{% block content %}
+<div class="job-detail-wrap">
+    <div class="section-container">
+
+        <!-- Back button -->
+        <a href="{% url 'job_list' %}" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Jobs</a>
+
+        <div class="job-detail-layout">
+            <!-- LEFT: Job Info -->
+            <div class="job-detail-main">
+
+                <!-- Job Header -->
+                <div class="job-detail-header">
+                    <div class="job-header-top">
+                        <div class="company-logo-wrap large">
+                            {% if job.company.logo %}
+                                <img src="{{ job.company.logo.url }}" alt="{{ job.company.name }}" class="company-logo-lg">
+                            {% else %}
+                                <div class="company-logo-placeholder lg">{{ job.company.name|make_list|first }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="job-header-info">
+                            <h1 class="job-detail-title">{{ job.title }}</h1>
+                            <p class="job-detail-company">
+                                {% if job.company.website %}
+                                    <a href="{{ job.company.website }}" target="_blank">{{ job.company.name }}</a>
+                                {% else %}
+                                    {{ job.company.name }}
+                                {% endif %}
+                            </p>
+                            <div class="job-meta-badges">
+                                <span class="location-badge {{ job.location_type }}">{{ job.get_location_badge }}</span>
+                                <span class="badge-outline"><i class="fas fa-briefcase"></i> {{ job.get_job_type_display }}</span>
+                                <span class="badge-outline"><i class="fas fa-chart-bar"></i> {{ job.get_experience_level_display }}</span>
+                                {% if job.deadline %}
+                                <span class="badge-outline badge-deadline"><i class="fas fa-calendar"></i> Deadline: {{ job.deadline|date:"M d, Y" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick stats -->
+                    <div class="job-quick-stats">
+                        <div class="qs-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div>
+                                <small>Location</small>
+                                <strong>{{ job.location }}, {{ job.country }}</strong>
+                            </div>
+                        </div>
+                        <div class="qs-item">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <div>
+                                <small>Salary</small>
+                                <strong>{{ job.salary_display }}</strong>
+                            </div>
+                        </div>
+                        <div class="qs-item">
+                            <i class="fas fa-eye"></i>
+                            <div>
+                                <small>Views</small>
+                                <strong>{{ job.views_count }}</strong>
+                            </div>
+                        </div>
+                        <div class="qs-item">
+                            <i class="fas fa-users"></i>
+                            <div>
+                                <small>Applicants</small>
+                                <strong>{{ job.applications.count }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="detail-tabs">
+                    <button class="tab-btn active" onclick="showTab('description', this)">Description</button>
+                    <button class="tab-btn" onclick="showTab('requirements', this)">Requirements</button>
+                    {% if job.responsibilities %}
+                    <button class="tab-btn" onclick="showTab('responsibilities', this)">Responsibilities</button>
+                    {% endif %}
+                    {% if job.benefits %}
+                    <button class="tab-btn" onclick="showTab('benefits', this)">Benefits</button>
+                    {% endif %}
+                </div>
+
+                <div id="tab-description" class="tab-content active">
+                    <div class="rich-text">{{ job.description }}</div>
+                </div>
+                <div id="tab-requirements" class="tab-content">
+                    <div class="rich-text">{{ job.requirements }}</div>
+                </div>
+                {% if job.responsibilities %}
+                <div id="tab-responsibilities" class="tab-content">
+                    <div class="rich-text">{{ job.responsibilities }}</div>
+                </div>
+                {% endif %}
+                {% if job.benefits %}
+                <div id="tab-benefits" class="tab-content">
+                    <div class="rich-text">{{ job.benefits }}</div>
+                </div>
+                {% endif %}
+
+                <!-- Skills -->
+                <div class="skills-section">
+                    <h3>Required Skills</h3>
+                    <div class="skills-grid">
+                        {% for skill in job.skills_list %}
+                        <span class="skill-pill">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Apply Modal Trigger -->
+                {% if request.user.is_authenticated %}
+                    {% if has_applied %}
+                    <div class="already-applied">
+                        <i class="fas fa-check-circle"></i>
+                        You've already applied for this position.
+                    </div>
+                    {% else %}
+                    <button class="apply-btn-lg" onclick="openApplyModal()">
+                        <i class="fas fa-paper-plane"></i> Apply Now
+                    </button>
+                    {% endif %}
+                {% else %}
+                <div class="login-to-apply">
+                    <p>Please <a href="{% url 'login' %}?next={{ request.path }}">login</a> or <a href="{% url 'register' %}">create an account</a> to apply.</p>
+                </div>
+                {% endif %}
+
+            </div>
+
+            <!-- RIGHT: Sidebar -->
+            <aside class="job-detail-sidebar">
+
+                <!-- Apply + Save -->
+                <div class="sidebar-card action-card">
+                    {% if request.user.is_authenticated %}
+                        {% if has_applied %}
+                        <div class="applied-badge"><i class="fas fa-check"></i> Applied</div>
+                        {% else %}
+                        <button class="apply-btn-sidebar" onclick="openApplyModal()">
+                            <i class="fas fa-paper-plane"></i> Apply Now
+                        </button>
+                        {% endif %}
+                        <button class="save-btn {% if is_saved %}saved{% endif %}" id="saveBtn" onclick="toggleSave({{ job.pk }})">
+                            <i class="fas fa-bookmark"></i>
+                            <span id="saveBtnText">{% if is_saved %}Saved{% else %}Save Job{% endif %}</span>
+                        </button>
+                    {% else %}
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="apply-btn-sidebar">Login to Apply</a>
+                    {% endif %}
+                </div>
+
+                <!-- Company Info -->
+                <div class="sidebar-card">
+                    <h4>About {{ job.company.name }}</h4>
+                    {% if job.company.description %}
+                    <p class="company-desc">{{ job.company.description|truncatechars:200 }}</p>
+                    {% endif %}
+                    <div class="company-meta">
+                        <div class="cm-item"><i class="fas fa-map-marker-alt"></i> {{ job.company.location }}</div>
+                        {% if job.company.industry %}<div class="cm-item"><i class="fas fa-industry"></i> {{ job.company.industry }}</div>{% endif %}
+                        {% if job.company.size %}<div class="cm-item"><i class="fas fa-users"></i> {{ job.company.size }} employees</div>{% endif %}
+                        {% if job.company.website %}<div class="cm-item"><i class="fas fa-globe"></i> <a href="{{ job.company.website }}" target="_blank">Website</a></div>{% endif %}
+                    </div>
+                </div>
+
+                <!-- Job Overview -->
+                <div class="sidebar-card">
+                    <h4>Job Overview</h4>
+                    <div class="overview-list">
+                        <div class="ov-item"><span>Posted</span><strong>{{ job.created_at|date:"M d, Y" }}</strong></div>
+                        <div class="ov-item"><span>Type</span><strong>{{ job.get_job_type_display }}</strong></div>
+                        <div class="ov-item"><span>Level</span><strong>{{ job.get_experience_level_display }}</strong></div>
+                        <div class="ov-item"><span>Location</span><strong>{{ job.location }}</strong></div>
+                        {% if job.deadline %}
+                        <div class="ov-item"><span>Deadline</span><strong>{{ job.deadline|date:"M d, Y" }}</strong></div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+
+        <!-- Related Jobs -->
+        {% if related_jobs %}
+        <div class="related-jobs">
+            <h2>Related Jobs</h2>
+            <div class="jobs-grid">
+                {% for job in related_jobs %}
+                {% include "jobs/_job_card.html" %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- Apply Modal -->
+{% if request.user.is_authenticated and not has_applied %}
+<div class="modal-overlay" id="applyModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>Apply for {{ job.title }}</h2>
+            <button class="modal-close" onclick="closeApplyModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-job-info">
+                <strong>{{ job.company.name }}</strong> · {{ job.location }}
+            </div>
+            <form method="POST" action="{% url 'apply_job'  pk=job.pk %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Cover Letter <span class="optional">(optional)</span></label>
+                    {{ form.cover_letter }}
+                </div>
+                <div class="form-group">
+                    <label>Resume / CV</label>
+                    {% if request.user.resume %}
+                    <div class="existing-resume">
+                        <i class="fas fa-file-pdf"></i>
+                        Using your profile resume. <a href="{{ request.user.resume.url }}" target="_blank">View</a>
+                    </div>
+                    {% endif %}
+                    {{ form.resume }}
+                    <small>Upload a new resume or leave blank to use your profile resume.</small>
+                </div>
+                <button type="submit" class="submit-apply-btn">
+                    <i class="fas fa-paper-plane"></i> Submit Application
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+}
+function openApplyModal() {
+    document.getElementById('applyModal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeApplyModal() {
+    document.getElementById('applyModal').classList.remove('active');
+    document.body.style.overflow = '';
+}
+async function toggleSave(jobId) {
+    try {
+        const resp = await fetch(`/jobs/${jobId}/save/`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': getCookie('csrftoken')}
+        });
+        const data = await resp.json();
+        const btn = document.getElementById('saveBtn');
+        const txt = document.getElementById('saveBtnText');
+        if (data.saved) {
+            btn.classList.add('saved');
+            txt.textContent = 'Saved';
+        } else {
+            btn.classList.remove('saved');
+            txt.textContent = 'Save Job';
+        }
+    } catch(e) {}
+}
+function getCookie(name) {
+    let val = null;
+    document.cookie.split(';').forEach(c => {
+        if (c.trim().startsWith(name + '=')) val = c.trim().split('=')[1];
+    });
+    return val;
+}
+</script>
+{% endblock %}

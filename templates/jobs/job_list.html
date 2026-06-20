@@ -1,0 +1,154 @@
+{% extends "base/base.html" %}
+
+{% block title %}Browse Jobs — JobPortal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="section-container">
+        <h1>Browse Jobs</h1>
+        <p>{{ total }} opportunities found</p>
+    </div>
+</div>
+
+<div class="job-list-layout">
+    <!-- SIDEBAR FILTERS -->
+    <aside class="filters-sidebar">
+        <div class="filter-panel">
+            <h3 class="filter-title"><i class="fas fa-filter"></i> Filters</h3>
+            <form method="GET" action="{% url 'job_list' %}" id="filterForm">
+                <input type="hidden" name="q" value="{{ query }}">
+
+                <div class="filter-group">
+                    <label>Location Type</label>
+                    <div class="filter-radio-group">
+                        <label class="radio-option {% if not location_type %}active{% endif %}">
+                            <input type="radio" name="location_type" value="" {% if not location_type %}checked{% endif %} onchange="this.form.submit()">
+                            <span>All</span>
+                        </label>
+                        <label class="radio-option {% if location_type == 'domestic' %}active{% endif %}">
+                            <input type="radio" name="location_type" value="domestic" {% if location_type == 'domestic' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🇮🇳 In India</span>
+                        </label>
+                        <label class="radio-option {% if location_type == 'international' %}active{% endif %}">
+                            <input type="radio" name="location_type" value="international" {% if location_type == 'international' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🌍 International</span>
+                        </label>
+                        <label class="radio-option {% if location_type == 'remote' %}active{% endif %}">
+                            <input type="radio" name="location_type" value="remote" {% if location_type == 'remote' %}checked{% endif %} onchange="this.form.submit()">
+                            <span>🌐 Remote</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Job Type</label>
+                    <select name="job_type" class="filter-select" onchange="this.form.submit()">
+                        <option value="" {% if not job_type %}selected{% endif %}>All Types</option>
+                        <option value="full_time" {% if job_type == 'full_time' %}selected{% endif %}>Full Time</option>
+                        <option value="part_time" {% if job_type == 'part_time' %}selected{% endif %}>Part Time</option>
+                        <option value="contract" {% if job_type == 'contract' %}selected{% endif %}>Contract</option>
+                        <option value="freelance" {% if job_type == 'freelance' %}selected{% endif %}>Freelance</option>
+                        <option value="internship" {% if job_type == 'internship' %}selected{% endif %}>Internship</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Experience Level</label>
+                    <select name="experience" class="filter-select" onchange="this.form.submit()">
+                        <option value="" {% if not experience %}selected{% endif %}>All Levels</option>
+                        <option value="entry" {% if experience == 'entry' %}selected{% endif %}>Entry Level</option>
+                        <option value="junior" {% if experience == 'junior' %}selected{% endif %}>Junior</option>
+                        <option value="mid" {% if experience == 'mid' %}selected{% endif %}>Mid Level</option>
+                        <option value="senior" {% if experience == 'senior' %}selected{% endif %}>Senior</option>
+                        <option value="lead" {% if experience == 'lead' %}selected{% endif %}>Lead/Principal</option>
+                        <option value="executive" {% if experience == 'executive' %}selected{% endif %}>Executive</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Category</label>
+                    <select name="category" class="filter-select" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <a href="{% url 'job_list' %}" class="clear-filters-btn">Clear All Filters</a>
+            </form>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="jobs-main">
+        <!-- Search Bar -->
+        <div class="list-search-bar">
+            <form method="GET" action="{% url 'job_list' %}" class="list-search-form">
+                <input type="hidden" name="location_type" value="{{ location_type }}">
+                <input type="hidden" name="job_type" value="{{ job_type }}">
+                <input type="hidden" name="experience" value="{{ experience }}">
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                <div class="search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" value="{{ query }}" placeholder="Search by title, skill, company..." class="list-search-input">
+                    <button type="submit" class="search-submit-btn">Search</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Active Filters -->
+        {% if query or location_type or job_type or experience or selected_category %}
+        <div class="active-filters">
+            <span>Active filters:</span>
+            {% if query %}<span class="filter-tag">{{ query }} <a href="{% url 'job_list' %}?location_type={{ location_type }}&job_type={{ job_type }}&experience={{ experience }}">×</a></span>{% endif %}
+            {% if location_type %}<span class="filter-tag">{{ location_type | title }}</span>{% endif %}
+            {% if job_type %}<span class="filter-tag">{{ job_type | title }}</span>{% endif %}
+            {% if experience %}<span class="filter-tag">{{ experience | title }}</span>{% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Results Count -->
+        <div class="results-header">
+            <p><strong>{{ total }}</strong> jobs found</p>
+        </div>
+
+        <!-- Jobs Grid -->
+        {% if jobs %}
+        <div class="jobs-grid">
+            {% for job in jobs %}
+            {% include "jobs/_job_card.html" %}
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if jobs.has_other_pages %}
+        <div class="pagination">
+            {% if jobs.has_previous %}
+            <a href="?page={{ jobs.previous_page_number }}&q={{ query }}&location_type={{ location_type }}&job_type={{ job_type }}&experience={{ experience }}" class="page-btn">← Prev</a>
+            {% endif %}
+            {% for num in jobs.paginator.page_range %}
+                {% if jobs.number == num %}
+                <span class="page-btn active">{{ num }}</span>
+                {% else %}
+                <a href="?page={{ num }}&q={{ query }}&location_type={{ location_type }}&job_type={{ job_type }}&experience={{ experience }}" class="page-btn">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if jobs.has_next %}
+            <a href="?page={{ jobs.next_page_number }}&q={{ query }}&location_type={{ location_type }}&job_type={{ job_type }}&experience={{ experience }}" class="page-btn">Next →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state large">
+            <i class="fas fa-search"></i>
+            <h3>No jobs found</h3>
+            <p>Try adjusting your search filters or check back later.</p>
+            <a href="{% url 'job_list' %}" class="btn-primary">Browse All Jobs</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base/base.html" %}
+{% block title %}JobPortal — Find Your Dream Job in India & Abroad{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+    <div class="hero-content">
+        <div class="hero-badge">🚀 {{ stats.total_jobs }}+ Active Openings</div>
+        <h1 class="hero-title">
+            Find Your Next<br>
+            <span class="hero-highlight">Dream Job</span>
+        </h1>
+        <p class="hero-subtitle">
+            Explore opportunities across India and worldwide.<br>
+            Connect with top companies. Land your perfect role.
+        </p>
+
+        <!-- Search Bar -->
+        <form action="{% url 'job_list' %}" method="GET" class="hero-search">
+            <div class="hero-search-inner">
+                <div class="search-field">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" placeholder="Job title, skill, or company..." class="hero-input">
+                </div>
+                <div class="search-divider"></div>
+                <div class="search-field">
+                    <i class="fas fa-globe"></i>
+                    <select name="location_type" class="hero-select">
+                        <option value="">All Locations</option>
+                        <option value="domestic">🇮🇳 India</option>
+                        <option value="international">🌍 International</option>
+                        <option value="remote">🌐 Remote</option>
+                    </select>
+                </div>
+                <button type="submit" class="hero-search-btn">Search Jobs</button>
+            </div>
+        </form>
+
+        <div class="hero-tags">
+            <span>Popular:</span>
+            <a href="{% url 'job_list' %}?q=Python">Python</a>
+            <a href="{% url 'job_list' %}?q=React">React</a>
+            <a href="{% url 'job_list' %}?q=Data+Science">Data Science</a>
+            <a href="{% url 'job_list' %}?q=DevOps">DevOps</a>
+            <a href="{% url 'job_list' %}?location_type=remote">Remote</a>
+        </div>
+    </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-bar">
+    <div class="stats-container">
+        <div class="stat-item">
+            <div class="stat-number">{{ stats.total_jobs }}+</div>
+            <div class="stat-label">Active Jobs</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <div class="stat-number">{{ stats.total_companies }}+</div>
+            <div class="stat-label">Companies</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <div class="stat-number">{{ stats.domestic }}+</div>
+            <div class="stat-label">India Jobs</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <div class="stat-number">{{ stats.international }}+</div>
+            <div class="stat-label">International</div>
+        </div>
+    </div>
+</section>
+
+<!-- LOCATION FILTER CARDS -->
+<section class="location-section">
+    <div class="section-container">
+        <div class="location-cards">
+            <a href="{% url 'job_list' %}?location_type=domestic" class="location-card domestic">
+                <div class="loc-emoji">🇮🇳</div>
+                <h3>Jobs in India</h3>
+                <p>{{ stats.domestic }} opportunities across all major cities</p>
+                <span class="loc-cta">Explore →</span>
+            </a>
+            <a href="{% url 'job_list' %}?location_type=international" class="location-card international">
+                <div class="loc-emoji">🌍</div>
+                <h3>International Jobs</h3>
+                <p>{{ stats.international }} openings across the globe</p>
+                <span class="loc-cta">Explore →</span>
+            </a>
+            <a href="{% url 'job_list' %}?location_type=remote" class="location-card remote">
+                <div class="loc-emoji">🌐</div>
+                <h3>Remote / Anywhere</h3>
+                <p>Work from anywhere in the world</p>
+                <span class="loc-cta">Explore →</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- CATEGORIES -->
+{% if categories %}
+<section class="categories-section">
+    <div class="section-container">
+        <div class="section-header">
+            <h2>Browse by Category</h2>
+            <p>Find roles in your field of expertise</p>
+        </div>
+        <div class="categories-grid">
+            {% for cat in categories %}
+            <a href="{% url 'job_list' %}?category={{ cat.slug }}" class="category-card">
+                <i class="fas fa-{{ cat.icon }}"></i>
+                <span>{{ cat.name }}</span>
+                <small>{{ cat.jobs.count }} jobs</small>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- FEATURED JOBS -->
+{% if featured_jobs %}
+<section class="jobs-section">
+    <div class="section-container">
+        <div class="section-header">
+            <h2>⭐ Featured Jobs</h2>
+            <a href="{% url 'job_list' %}" class="view-all-btn">View All Jobs →</a>
+        </div>
+        <div class="jobs-grid">
+            {% for job in featured_jobs %}
+            {% include "jobs/_job_card.html" %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- LATEST JOBS -->
+<section class="jobs-section bg-subtle">
+    <div class="section-container">
+        <div class="section-header">
+            <h2>🔥 Latest Openings</h2>
+            <a href="{% url 'job_list' %}" class="view-all-btn">View All →</a>
+        </div>
+        {% if latest_jobs %}
+        <div class="jobs-grid">
+            {% for job in latest_jobs %}
+            {% include "jobs/_job_card.html" %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-briefcase"></i>
+            <p>No jobs posted yet. Check back soon!</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- CTA SECTION -->
+{% if not request.user.is_authenticated %}
+<section class="cta-section">
+    <div class="cta-content">
+        <h2>Ready to find your dream job?</h2>
+        <p>Join thousands of professionals who found their next opportunity on JobPortal.</p>
+        <div class="cta-buttons">
+            <a href="{% url 'register' %}" class="btn-cta-primary">Create Free Account</a>
+            <a href="{% url 'job_list' %}" class="btn-cta-ghost">Browse Jobs</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base/base.html" %}
+{% block title %}My Profile — JobPortal{% endblock %}
+
+{% block content %}
+<div class="profile-wrap">
+    <div class="section-container">
+        <div class="profile-layout">
+            <!-- Left: Profile Card -->
+            <div class="profile-sidebar">
+                <div class="profile-card">
+                    <div class="profile-avatar-wrap">
+                        {% if request.user.profile_picture %}
+                            <img src="{{ request.user.profile_picture.url }}" class="profile-avatar-img" id="avatarPreview">
+                        {% else %}
+                            <div class="profile-avatar-placeholder" id="avatarPreview">
+                                {% if request.user.first_name %}{{ request.user.first_name|make_list|first|upper }}{% else %}?{% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <h2>{{ request.user.get_full_name }}</h2>
+                    <p class="profile-email">{{ request.user.email }}</p>
+                    {% if request.user.location %}
+                    <p class="profile-location"><i class="fas fa-map-marker-alt"></i> {{ request.user.location }}</p>
+                    {% endif %}
+
+                    <div class="profile-links">
+                        {% if request.user.linkedin_url %}
+                        <a href="{{ request.user.linkedin_url }}" target="_blank" class="social-link linkedin">
+                            <i class="fab fa-linkedin"></i> LinkedIn
+                        </a>
+                        {% endif %}
+                        {% if request.user.github_url %}
+                        <a href="{{ request.user.github_url }}" target="_blank" class="social-link github">
+                            <i class="fab fa-github"></i> GitHub
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% if request.user.skills %}
+                    <div class="profile-skills">
+                        {% for skill in request.user.skills_list %}
+                        <span class="skill-pill sm">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="profile-nav">
+                        <a href="{% url 'dashboard' %}" class="profile-nav-item">
+                            <i class="fas fa-th-large"></i> Dashboard
+                        </a>
+                        <a href="{% url 'job_list' %}" class="profile-nav-item">
+                            <i class="fas fa-search"></i> Browse Jobs
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Edit Form -->
+            <div class="profile-main">
+                <div class="profile-edit-card">
+                    <h2><i class="fas fa-user-edit"></i> Edit Profile</h2>
+
+                    <form method="POST" enctype="multipart/form-data" class="profile-form">
+                        {% csrf_token %}
+
+                        <div class="form-section">
+                            <h3>Personal Information</h3>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label>First Name</label>
+                                    {{ form.first_name }}
+                                </div>
+                                <div class="form-group">
+                                    <label>Last Name</label>
+                                    {{ form.last_name }}
+                                </div>
+                            </div>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label>Phone Number</label>
+                                    {{ form.phone }}
+                                </div>
+                                <div class="form-group">
+                                    <label>Location</label>
+                                    {{ form.location }}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Bio</label>
+                                {{ form.bio }}
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Professional Links</h3>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label><i class="fab fa-linkedin"></i> LinkedIn URL</label>
+                                    {{ form.linkedin_url }}
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fab fa-github"></i> GitHub URL</label>
+                                    {{ form.github_url }}
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Skills <small>(comma separated)</small></label>
+                                {{ form.skills }}
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h3>Documents</h3>
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label>Profile Picture</label>
+                                    {{ form.profile_picture }}
+                                    {% if request.user.profile_picture %}
+                                    <small>Current: <a href="{{ request.user.profile_picture.url }}" target="_blank">View</a></small>
+                                    {% endif %}
+                                </div>
+                                <div class="form-group">
+                                    <label>Resume / CV</label>
+                                    {{ form.resume }}
+                                    {% if request.user.resume %}
+                                    <small>Current: <a href="{{ request.user.resume.url }}" target="_blank">View Resume</a></small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a href="{% url 'dashboard' %}" class="btn-outline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
